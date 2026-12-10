@@ -18,7 +18,7 @@
 set -u
 out="$1"
 agent="PlanetX-Lite copy (+https://github.com/Valery35/planetx-live)"
-mkdir -p "$out/currents" "$out/fires" "$out/volcanoes" "$out/static"
+mkdir -p "$out/currents" "$out/fires" "$out/volcanoes" "$out/static" "$out/weather"
 
 # Скачать $1 в файл $2, если пришло не меньше $3 байт.
 get() {
@@ -37,6 +37,17 @@ get() {
   echo "fail $url"
   return 1
 }
+
+# Проверяем gzip и тип данных до замены прежнего снимка.
+metar="$out/weather/metars.cache.csv.gz"
+if get "https://aviationweather.gov/data/cache/metars.cache.csv.gz" "$metar.new" 1000; then
+  if gzip -t "$metar.new" && gzip -cd "$metar.new" | sed -n '1p' | grep -q 'station_id,observation_time,latitude,longitude'; then
+    mv "$metar.new" "$metar"
+  else
+    echo "invalid METAR feed"
+    rm -f "$metar.new"
+  fi
+fi
 
 erddap="https://coastwatch.pfeg.noaa.gov/erddap/griddap/nesdisSSH1day"
 grid='%5B(-89.875):2:(89.875)%5D%5B(-179.875):2:(179.875)%5D'
